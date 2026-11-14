@@ -123,8 +123,37 @@ const chunk = (arr, n) => {
  * 라우터 — parts 는 ['roulette', 'sync'] 같은 형태입니다
  * ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ *
+ * 인덱스 — D1 무료 플랜은 하루에 읽을 수 있는 행 수가 정해져 있습니다.
+ * 인덱스가 없으면 주문마다 roulette_items 전체를 훑어서(주문 수 × 항목 수)
+ * 목록 한 번에 수십만 행을 읽어 버리고, 금방 한도에 걸립니다.
+ * 아래 인덱스가 있으면 같은 조회가 수백~수천 행으로 줄어듭니다.
+ * 워커가 깨어날 때 한 번만 확인합니다 (이미 있으면 아무 일도 안 합니다).
+ * ------------------------------------------------------------------ */
+
+let indexesReady = false;
+
+async function ensureIndexes(env) {
+  if (indexesReady) return;
+  const stmts = [
+    `CREATE INDEX IF NOT EXISTS idx_ri_order      ON roulette_items(order_idx)`,
+    `CREATE INDEX IF NOT EXISTS idx_ri_kind_status ON roulette_items(kind, status)`,
+    `CREATE INDEX IF NOT EXISTS idx_ri_used_for   ON roulette_items(used_for)`,
+    `CREATE INDEX IF NOT EXISTS idx_ri_label_key  ON roulette_items(label_key)`,
+    `CREATE INDEX IF NOT EXISTS idx_ro_donor      ON roulette_orders(donor_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_ro_donated    ON roulette_orders(donated_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_rc_donor      ON roulette_codes(donor_id)`,
+  ];
+  for (const sql of stmts) {
+    /* 표가 아직 없는 초기 상태 등에서는 조용히 넘어갑니다 */
+    try { await env.DB.prepare(sql).run(); } catch (_) { /* ignore */ }
+  }
+  indexesReady = true;
+}
+
 export async function handleRoulette({ request, env, parts, admin }) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  await ensureIndexes(env);
 
   const sub = parts[1] || '';
   const sub2 = parts[2] || '';
