@@ -155,6 +155,68 @@ export async function onRequest(context) {
       }
     }
 
+    /* ───── 노래책 ─────
+       가수 · 제목 · 태그는 누구나 볼 수 있고,
+       MR 주소와 가사는 관리자 토큰이 있을 때만 내려갑니다.
+       표가 없으면 처음 호출 때 알아서 만듭니다. */
+    if (seg === 'songs') {
+      const admin = isAdmin(request, env);
+      await env.DB.prepare(
+        `CREATE TABLE IF NOT EXISTS songs (
+           id         INTEGER PRIMARY KEY AUTOINCREMENT,
+           artist     TEXT NOT NULL DEFAULT '',
+           title      TEXT NOT NULL DEFAULT '',
+           tags       TEXT NOT NULL DEFAULT '',
+           mr_url     TEXT NOT NULL DEFAULT '',
+           lyrics     TEXT NOT NULL DEFAULT '',
+           sort_order INTEGER NOT NULL DEFAULT 0,
+           created_at TEXT NOT NULL DEFAULT (datetime('now'))
+         )`
+      ).run();
+
+      if (method === 'GET') {
+        const cols = admin
+          ? 'id, artist, title, tags, mr_url, lyrics, sort_order, created_at'
+          : 'id, artist, title, tags, sort_order, created_at';
+        const { results } = await env.DB
+          .prepare(`SELECT ${cols} FROM songs ORDER BY sort_order ASC, artist ASC, title ASC`)
+          .all();
+        return ok(results || []);
+      }
+      if (!admin) return fail('unauthorized', 401);
+
+      const clean = (b) => ({
+        artist: String(b.artist || '').trim().slice(0, 200),
+        title : String(b.title  || '').trim().slice(0, 300),
+        tags  : String(b.tags   || '').trim().slice(0, 500),
+        mr_url: String(b.mr_url || '').trim().slice(0, 1000),
+        lyrics: String(b.lyrics || '').slice(0, 20000),
+        sort_order: Number(b.sort_order) || 0,
+      });
+
+      if (method === 'POST') {
+        const s = clean(await request.json());
+        if (!s.title) return fail('제목을 입력해 주세요');
+        const r = await env.DB.prepare(
+          `INSERT INTO songs (artist, title, tags, mr_url, lyrics, sort_order)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        ).bind(s.artist, s.title, s.tags, s.mr_url, s.lyrics, s.sort_order).run();
+        return ok({ saved: true, id: r.meta && r.meta.last_row_id });
+      }
+      if (method === 'PUT' && id) {
+        const s = clean(await request.json());
+        if (!s.title) return fail('제목을 입력해 주세요');
+        await env.DB.prepare(
+          `UPDATE songs SET artist=?, title=?, tags=?, mr_url=?, lyrics=?, sort_order=? WHERE id=?`
+        ).bind(s.artist, s.title, s.tags, s.mr_url, s.lyrics, s.sort_order, id).run();
+        return ok({ updated: true });
+      }
+      if (method === 'DELETE' && id) {
+        await env.DB.prepare('DELETE FROM songs WHERE id=?').bind(id).run();
+        return ok({ deleted: true });
+      }
+    }
+
     /* ───── 문의 ───── */
     if (seg === 'inquiries') {
       if (method === 'POST') {                    /* 누구나 남길 수 있음 */

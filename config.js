@@ -74,7 +74,10 @@ window.SITE_CONFIG = {
      필요 없는 메뉴는 줄 삭제, 추가하려면 줄 복사 */
   menu: [
     { label: '메인',         href: 'index.html'   },
-    { label: '방송 히스토리', href: 'summary.html' },
+    /* 방송 히스토리는 당분간 메뉴에서 숨깁니다 — 다시 보이게 하려면 아래 줄의 주석을 풀면 됩니다.
+       (summary.html 페이지 자체는 그대로 남아 있어 주소로는 들어갈 수 있어요) */
+    // { label: '방송 히스토리', href: 'summary.html' },
+    { label: '노래책',        href: 'songs.html'   },
     { label: '월간쿠룽',      href: 'monthly.html' },
     { label: '주문내역',      href: 'orders.html'  }
   ],
@@ -163,6 +166,17 @@ window.SITE_CONFIG = {
     thumbsPerRow : 5,       // 썸네일 한 줄 개수
     maxHeight    : 430,     // 사진 최대 높이(px) (임베드 높이에 맞춘 값)
     emptyText    : '아직 등록된 화보가 없어요 🍃'
+  },
+
+
+  /* ───── 9-1. 노래책 페이지 ─────
+     가수 · 제목 · 태그만 공개됩니다. MR 주소와 가사는 관리자 화면에서만 보여요. */
+  songbook: {
+    sectionEn   : 'Song Book',
+    sectionTitle: '노래책',
+    searchHint  : '가수 · 제목 · 태그 검색',
+    emptyText   : '아직 등록된 노래가 없어요 🍃',
+    intro       : '쿠룽이가 부를 수 있는 노래들이에요. 신청곡 고를 때 참고해 주세요 🎤'
   },
 
 

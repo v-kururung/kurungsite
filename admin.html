@@ -34,6 +34,7 @@
 
     <div class="tabs">
       <button class="on" data-t="broadcast" onclick="tab('broadcast')">🎬 방송 히스토리</button>
+      <button data-t="songs" onclick="tab('songs')">🎤 노래책</button>
       <button data-t="gallery" onclick="tab('gallery')">🖼 월간쿠룽</button>
       <button data-t="inquiry" onclick="tab('inquiry')">💌 문의</button>
       <button data-t="profile" onclick="tab('profile')">🧝 프로필</button>
@@ -165,6 +166,9 @@
         </div>
       </div>
     </div>
+
+    <!-- ───── 노래책 (admin-songs.js 가 채웁니다) ───── -->
+    <div class="panel" id="p-songs"></div>
 
     <!-- ───── 룰렛 숙제 (admin-roulette.js 가 채웁니다) ───── -->
     <div class="panel" id="p-roulette"></div>
@@ -1110,6 +1114,7 @@ async function saveProfile(){
 })();
 </script>
 <script src="admin-profile.js"></script>
+<script src="admin-songs.js"></script>
 <script src="admin-roulette.js"></script>
 </body>
 </html>
