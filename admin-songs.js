@@ -2,7 +2,7 @@
    노래책 관리 — admin.html 의 🎤 노래책 탭에 붙습니다.
 
    · 가수 · 제목 · 태그는 방문자 페이지(songs.html)에 공개됩니다.
-   · MR 주소 · 가사는 이 화면에서만 보이고, 공개 API 에는 내려가지 않습니다.
+   · MR 주소 · 가사 · 키 메모는 이 화면에서만 보이고, 공개 API 에는 내려가지 않습니다.
    · 표(songs)는 API 가 처음 호출될 때 알아서 만듭니다. 따로 SQL 은 없어요.
 
    admin.html 쪽에 필요한 것:
@@ -43,12 +43,15 @@
       '    </div>',
       '  </div>',
       '  <div class="sg-private">',
-      '    <div class="sg-private-cap">🔒 아래 두 칸은 관리자 화면에서만 보여요</div>',
+      '    <div class="sg-private-cap">🔒 아래 칸들은 관리자 화면에서만 보여요</div>',
       '    <div class="frow"><label>MR 주소</label>',
       '      <div class="sg-mrrow">',
       '        <input id="sgMr" autocomplete="off" placeholder="유튜브 등 MR 링크">',
       '        <button type="button" class="btn sub" id="sgMrOpen" title="새 탭에서 열기">열기</button>',
       '      </div>',
+      '    </div>',
+      '    <div class="frow"><label>키 메모</label>',
+      '      <input id="sgKey" autocomplete="off" placeholder="예: +2, -1, 원키, 여자키 -3 … 자유롭게">',
       '    </div>',
       '    <div class="frow ftop"><label>가사</label>',
       '      <textarea id="sgLyrics" rows="10" placeholder="가사를 붙여 넣으세요 (줄바꿈 그대로 저장돼요)"></textarea>',
@@ -114,7 +117,7 @@
 
   function resetForm() {
     editId = null; tags = [];
-    ['sgArtist', 'sgTitle', 'sgTagInput', 'sgMr', 'sgLyrics'].forEach(function (id) {
+    ['sgArtist', 'sgTitle', 'sgTagInput', 'sgMr', 'sgKey', 'sgLyrics'].forEach(function (id) {
       document.getElementById(id).value = '';
     });
     renderChips();
@@ -132,6 +135,7 @@
     document.getElementById('sgArtist').value = s.artist || '';
     document.getElementById('sgTitle').value = s.title || '';
     document.getElementById('sgMr').value = s.mr_url || '';
+    document.getElementById('sgKey').value = s.key_note || '';
     document.getElementById('sgLyrics').value = s.lyrics || '';
     tags = splitTags(s.tags); renderChips();
     document.getElementById('sgHead').textContent = '노래 수정';
@@ -155,6 +159,7 @@
       title: title,
       tags: tags.join(', '),
       mr_url: document.getElementById('sgMr').value.trim(),
+      key_note: document.getElementById('sgKey').value.trim(),
       lyrics: document.getElementById('sgLyrics').value.replace(/\r\n/g, '\n').trim(),
       sort_order: 0,
     };
@@ -229,6 +234,9 @@
       var mr = s.mr_url
         ? '<a class="sg-mr" href="' + esc2(s.mr_url) + '" target="_blank" rel="noopener">▶ MR 열기</a>'
         : '<span class="sg-mr none">MR 없음</span>';
+      var keyBadge = (s.key_note && s.key_note.trim())
+        ? '<span class="sg-key">🎹 키 ' + esc2(s.key_note.trim()) + '</span>'
+        : '';
       var hasLy = !!(s.lyrics && s.lyrics.trim());
       var lyBtn = hasLy
         ? '<button type="button" class="sg-ly" data-ly="' + s.id + '">' + (openLyrics[s.id] ? '가사 접기' : '가사 보기') + '</button>'
@@ -242,7 +250,7 @@
         '<div class="body">' +
         '  <div class="t">' + esc2(s.title) + (s.artist ? '<span class="sg-artist">' + esc2(s.artist) + '</span>' : '') + '</div>' +
         (tagHtml ? '<div style="margin-top:6px">' + tagHtml + '</div>' : '') +
-        '  <div class="sg-tools">' + mr + lyBtn + '</div>' +
+        '  <div class="sg-tools">' + keyBadge + mr + lyBtn + '</div>' +
         lyBox +
         '</div>' +
         '<div class="itembtns">' +
@@ -262,7 +270,7 @@
         if (s.sort_order !== i) {
           await DB.update('songs', s.id, {
             artist: s.artist, title: s.title, tags: s.tags,
-            mr_url: s.mr_url, lyrics: s.lyrics, sort_order: i,
+            mr_url: s.mr_url, lyrics: s.lyrics, key_note: s.key_note || '', sort_order: i,
           });
           s.sort_order = i;
         }
@@ -310,7 +318,7 @@
     });
 
     /* 제목에서 엔터 → 저장 */
-    ['sgArtist', 'sgTitle', 'sgMr'].forEach(function (id) {
+    ['sgArtist', 'sgTitle', 'sgMr', 'sgKey'].forEach(function (id) {
       document.getElementById(id).addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); saveSong(); }
       });
@@ -377,6 +385,7 @@
     '.sg-mr{font-size:12.5px;font-weight:600;color:#1b64da;background:#e8f3ff;padding:4px 10px;border-radius:8px;text-decoration:none}',
     '.sg-mr:hover{background:#d3e7fd}',
     '.sg-mr.none{background:#f2f4f6;color:#b0b8c1;font-weight:500}',
+    '.sg-key{font-size:12.5px;font-weight:700;color:#7a4fd6;background:#f3edff;padding:4px 10px;border-radius:8px}',
     '.sg-ly{border:1px solid #e5e8eb;background:#fff;color:#4e5968;font:inherit;font-size:12.5px;font-weight:600;',
     'padding:3px 10px;border-radius:8px;cursor:pointer}',
     '.sg-ly:hover{background:#f2f4f6}',

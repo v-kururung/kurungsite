@@ -300,10 +300,9 @@ a{color:inherit;text-decoration:none}
   border-radius:24px;box-shadow:var(--shadow);padding:8px 10px;display:flex;flex-direction:column}
 .sb-list .empty{padding:50px 0}
 .song{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;
-  cursor:pointer;transition:background .15s;border-bottom:1px solid var(--line)}
+  transition:background .15s;border-bottom:1px solid var(--line)}
 .song:last-child{border-bottom:0}
-.song:hover,.song:focus-visible{background:var(--pink-soft);outline:none}
-.song:active{background:var(--sub2)}
+.song:hover{background:var(--pink-soft)}
 .song .note{flex-shrink:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
   background:var(--page);color:var(--pink-deep);font-size:15px}
 .song:hover .note{background:var(--pink);color:#fff}
@@ -314,12 +313,6 @@ a{color:inherit;text-decoration:none}
 .song .stags{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:46%}
 .song .stags span{background:var(--pink-soft);color:var(--pink-deep);font-size:12.5px;
   padding:2px 9px;border-radius:20px;white-space:nowrap}
-.sb-hint{text-align:center;font-size:13px;color:var(--sub);margin-top:14px}
-.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(16px);
-  background:var(--ink);color:#fff;padding:11px 20px;border-radius:14px;font-size:14px;
-  opacity:0;pointer-events:none;transition:.25s;z-index:70;max-width:90vw;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis}
-.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media(max-width:680px){
   .song{flex-wrap:wrap;gap:8px 12px;padding:11px 12px}
   .song .stags{max-width:none;width:100%;justify-content:flex-start;padding-left:42px}

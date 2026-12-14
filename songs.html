@@ -29,12 +29,9 @@
   <div class="sb-tags" id="tagbar"></div>
 
   <div class="sb-list" id="list"><div class="empty">불러오는 중…</div></div>
-  <p class="sb-hint" id="hint" style="display:none">노래를 누르면 "가수 - 제목"이 복사돼요. 채팅에 붙여 넣어 신청해 주세요 🎤</p>
 </div></main>
 
 <footer></footer>
-
-<div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
 <script src="common.js"></script>
@@ -51,22 +48,6 @@ var ALL=[], FILTERED=[], filterTag='';
 
 function splitTags(s){
   return String(s||'').split(',').map(function(x){return x.trim();}).filter(Boolean);
-}
-function toast(msg){
-  var t=document.getElementById('toast');
-  t.textContent=msg; t.classList.add('on');
-  clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove('on'); },1500);
-}
-function copyText(t){
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(t).then(function(){ toast('복사했어요 🎤 '+t); },function(){ fallbackCopy(t); });
-  }else fallbackCopy(t);
-}
-function fallbackCopy(t){
-  var ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0';
-  document.body.appendChild(ta); ta.select();
-  try{ document.execCommand('copy'); toast('복사했어요 🎤 '+t); }catch(e){ toast(t); }
-  ta.remove();
 }
 
 /* 태그 — 많이 쓰인 순 */
@@ -86,10 +67,10 @@ function renderTagbar(){
 }
 function setTag(t){ filterTag=t; applyFilter(); }
 
+/* 가수 · 제목 · 태그만 보여줍니다 (MR·가사·키 메모는 관리자 화면 전용) */
 function row(s){
   var tags=splitTags(s.tags).map(function(t){return '<span>#'+esc(t)+'</span>';}).join('');
-  var label=(s.artist?s.artist+' - ':'')+s.title;
-  return '<div class="song" role="button" tabindex="0" data-copy="'+esc(label)+'">'+
+  return '<div class="song">'+
     '<span class="note">&#9834;</span>'+
     '<div class="sinfo">'+
       '<div class="stitle2">'+esc(s.title)+'</div>'+
@@ -101,12 +82,10 @@ function row(s){
 
 function render(){
   var box=document.getElementById('list');
-  var q=(document.getElementById('q').value||'').trim();
   document.getElementById('count').textContent = ALL.length ? '총 '+ALL.length+'곡' : '';
   renderTagbar();
   if(!ALL.length){
     box.innerHTML='<div class="empty">'+esc(T(S.emptyText||'아직 등록된 노래가 없어요'))+'</div>';
-    document.getElementById('hint').style.display='none';
     return;
   }
   if(!FILTERED.length){
@@ -114,7 +93,6 @@ function render(){
     return;
   }
   box.innerHTML=FILTERED.map(row).join('');
-  document.getElementById('hint').style.display='';
 }
 
 function applyFilter(){
@@ -126,15 +104,6 @@ function applyFilter(){
   });
   render();
 }
-
-document.getElementById('list').addEventListener('click',function(e){
-  var el=e.target.closest('.song'); if(!el) return;
-  copyText(el.dataset.copy);
-});
-document.getElementById('list').addEventListener('keydown',function(e){
-  var el=e.target.closest('.song'); if(!el) return;
-  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); copyText(el.dataset.copy); }
-});
 
 (async function(){
   try{ ALL=await DB.list('songs'); }catch(e){ ALL=[]; }

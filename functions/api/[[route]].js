@@ -169,14 +169,19 @@ export async function onRequest(context) {
            tags       TEXT NOT NULL DEFAULT '',
            mr_url     TEXT NOT NULL DEFAULT '',
            lyrics     TEXT NOT NULL DEFAULT '',
+           key_note   TEXT NOT NULL DEFAULT '',
            sort_order INTEGER NOT NULL DEFAULT 0,
            created_at TEXT NOT NULL DEFAULT (datetime('now'))
          )`
       ).run();
+      /* 예전에 만들어진 표에는 key_note(키 메모) 칸이 없을 수 있어 한 번 보태줍니다 */
+      try { await env.DB.prepare(`ALTER TABLE songs ADD COLUMN key_note TEXT NOT NULL DEFAULT ''`).run(); }
+      catch (_) { /* 이미 있으면 그대로 */ }
 
       if (method === 'GET') {
+        /* 공개 목록엔 가수·제목·태그만. MR 주소 · 가사 · 키 메모는 관리자에게만 */
         const cols = admin
-          ? 'id, artist, title, tags, mr_url, lyrics, sort_order, created_at'
+          ? 'id, artist, title, tags, mr_url, lyrics, key_note, sort_order, created_at'
           : 'id, artist, title, tags, sort_order, created_at';
         const { results } = await env.DB
           .prepare(`SELECT ${cols} FROM songs ORDER BY sort_order ASC, artist ASC, title ASC`)
@@ -191,6 +196,7 @@ export async function onRequest(context) {
         tags  : String(b.tags   || '').trim().slice(0, 500),
         mr_url: String(b.mr_url || '').trim().slice(0, 1000),
         lyrics: String(b.lyrics || '').slice(0, 20000),
+        key_note: String(b.key_note || '').trim().slice(0, 100),
         sort_order: Number(b.sort_order) || 0,
       });
 
@@ -198,17 +204,17 @@ export async function onRequest(context) {
         const s = clean(await request.json());
         if (!s.title) return fail('제목을 입력해 주세요');
         const r = await env.DB.prepare(
-          `INSERT INTO songs (artist, title, tags, mr_url, lyrics, sort_order)
-           VALUES (?, ?, ?, ?, ?, ?)`
-        ).bind(s.artist, s.title, s.tags, s.mr_url, s.lyrics, s.sort_order).run();
+          `INSERT INTO songs (artist, title, tags, mr_url, lyrics, key_note, sort_order)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        ).bind(s.artist, s.title, s.tags, s.mr_url, s.lyrics, s.key_note, s.sort_order).run();
         return ok({ saved: true, id: r.meta && r.meta.last_row_id });
       }
       if (method === 'PUT' && id) {
         const s = clean(await request.json());
         if (!s.title) return fail('제목을 입력해 주세요');
         await env.DB.prepare(
-          `UPDATE songs SET artist=?, title=?, tags=?, mr_url=?, lyrics=?, sort_order=? WHERE id=?`
-        ).bind(s.artist, s.title, s.tags, s.mr_url, s.lyrics, s.sort_order, id).run();
+          `UPDATE songs SET artist=?, title=?, tags=?, mr_url=?, lyrics=?, key_note=?, sort_order=? WHERE id=?`
+        ).bind(s.artist, s.title, s.tags, s.mr_url, s.lyrics, s.key_note, s.sort_order, id).run();
         return ok({ updated: true });
       }
       if (method === 'DELETE' && id) {
